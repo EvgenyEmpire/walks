@@ -92,11 +92,6 @@ pre{white-space:pre-wrap;word-break:break-word;margin:0;font:inherit;font-size:1
 <h2>שבועות קודמים</h2>
 <div class="sm">בלשונית "להעתקה" מוצג רק השבוע הנוכחי (ושבועות עתידיים). השבועות הקודמים נשמרים בטלפון, ואפשר להציג אותם כאן.</div>
 <button class="btn alt" id="old">הצג שבועות קודמים</button>
-<h2>גיבוי</h2>
-<div class="sm">הנתונים נשמרים בדפדפן של הטלפון. כדאי לגבות מדי פעם ולשמור את הטקסט בהערה.</div>
-<textarea id="bk" rows="4" dir="ltr"></textarea>
-<button class="btn alt" id="bkOut">הצג והעתק גיבוי</button>
-<button class="btn alt" id="bkIn">שחזר מהטקסט שלמעלה</button>
 <h2>התחלה מאפס</h2>
 <div class="sm">מאפס את כל היתרות ואת ההיסטוריה של הימים. הכלבים וההגדרות נשארים. כדאי לגבות קודם.</div>
 <button class="btn alt" id="rst" style="color:var(--bad);border:1.5px solid var(--bad)">אפס יתרות והיסטוריה</button>
@@ -325,11 +320,6 @@ $("dogs").onclick=function(e){
 $("add").onclick=function(){S.dogs.push({id:S.nid++,n:"כלב חדש",p:50,d:null,b:0,s:0});persist();renderSet();renderDay()};
 $("rst").onclick=function(){var b=$("rst");if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="בטוח? לחץ שוב לאיפוס";return}b.dataset.sure="0";b.textContent="אפס יתרות והיסטוריה";snap("איפוס יתרות והיסטוריה");S.dogs.forEach(function(d){d.b=0});S.log=[];EDIT=null;persist();sel=defSel();renderDay();renderWk();renderSet();toast("אופס")};
 $("old").onclick=function(){SHOWOLD=!SHOWOLD;$("old").textContent=SHOWOLD?"הסתר שבועות קודמים":"הצג שבועות קודמים";renderWk();toast(SHOWOLD?"השבועות הקודמים מוצגים בלשונית להעתקה":"השבועות הקודמים מוסתרים")};
-$("bkOut").onclick=function(){var t=JSON.stringify(S,function(k,v){return k==="undo"||k==="hist"?undefined:v});$("bk").value=t;$("bk").select();copy(t)};
-$("bkIn").onclick=function(){
- try{var x=JSON.parse($("bk").value);if(!x.dogs||!x.log)throw 0;S=x;persist();sel=defSel();renderDay();renderWk();renderSet();toast("שוחזר")}catch(e){toast("הטקסט לא תקין")}
-};
-
 document.querySelector("nav").onclick=function(e){
  var t=e.target.dataset.t;if(!t)return;renderWk();
  ["day","wk","set"].forEach(function(s){$(s).hidden=s!==t});
