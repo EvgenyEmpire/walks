@@ -92,6 +92,12 @@ pre{white-space:pre-wrap;word-break:break-word;margin:0;font:inherit;font-size:1
 <h2>שבועות קודמים</h2>
 <div class="sm">בלשונית "להעתקה" מוצג רק השבוע הנוכחי (ושבועות עתידיים). השבועות הקודמים נשמרים בטלפון, ואפשר להציג אותם כאן.</div>
 <button class="btn alt" id="old">הצג שבועות קודמים</button>
+<h2>סנכרון ל-Google Sheets</h2>
+<div class="sm">הגיליון הוא עותק בלבד. הכתובת והמפתח נשמרים רק בטלפון הזה, ולא בקוד.</div>
+<input type="text" id="syu" dir="ltr" placeholder="Web app URL (מסתיים ב-/exec)" autocomplete="off">
+<input type="text" id="syk" dir="ltr" placeholder="מפתח סודי" autocomplete="off" style="margin-top:6px">
+<button class="btn alt" id="sysave">שמור ושלח עכשיו</button>
+<div class="sm" id="sysat" style="margin-top:6px"></div>
 <h2>התחלה מאפס</h2>
 <div class="sm">מאפס את כל היתרות ואת ההיסטוריה של הימים. הכלבים וההגדרות נשארים. כדאי לגבות קודם.</div>
 <button class="btn alt" id="rst" style="color:var(--bad);border:1.5px solid var(--bad)">אפס יתרות והיסטוריה</button>
@@ -119,7 +125,7 @@ if(!S.m4){S.dogs.forEach(function(d){if(d.n==="גבי")d.m="full"});S.m4=1;persi
 if(!S.m5){S.dogs.forEach(function(d){if(d.n==="זיגי")d.m="full"});S.m5=1;persist()}
 if(S.undo){S.hist=[S.undo];delete S.undo}
 if(S.hist)S.hist=S.hist.filter(function(h){return h.w.indexOf("שחזור")!==0});
-function persist(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){S.hist=[];try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e2){}}}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){S.hist=[];try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e2){}}if(window.schedSync)schedSync()}
 var $=function(i){return document.getElementById(i)};
 function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;")}
 function toast(m){var t=$("toast");t.textContent=m;t.className="show";clearTimeout(toast.h);toast.h=setTimeout(function(){t.className=""},2200)}
@@ -320,6 +326,37 @@ $("dogs").onclick=function(e){
 $("add").onclick=function(){S.dogs.push({id:S.nid++,n:"כלב חדש",p:50,d:null,b:0,s:0});persist();renderSet();renderDay()};
 $("rst").onclick=function(){var b=$("rst");if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="בטוח? לחץ שוב לאיפוס";return}b.dataset.sure="0";b.textContent="אפס יתרות והיסטוריה";snap("איפוס יתרות והיסטוריה");S.dogs.forEach(function(d){d.b=0});S.log=[];EDIT=null;persist();sel=defSel();renderDay();renderWk();renderSet();toast("אופס")};
 $("old").onclick=function(){SHOWOLD=!SHOWOLD;$("old").textContent=SHOWOLD?"הסתר שבועות קודמים":"הצג שבועות קודמים";renderWk();toast(SHOWOLD?"השבועות הקודמים מוצגים בלשונית להעתקה":"השבועות הקודמים מוסתרים")};
+var SK="dogwalk-sync",SY;try{SY=JSON.parse(localStorage.getItem(SK))||{}}catch(e){SY={}}
+function syPut(){try{localStorage.setItem(SK,JSON.stringify(SY))}catch(e){}}
+function syPayload(){var g={};S.log.forEach(function(l){var w=wkStart(l.date);(g[w]=g[w]||[]).push(l)});
+ var weeks=Object.keys(g).sort().reverse().map(function(w){var L=g[w].slice().sort(function(a,b){return a.date<b.date?-1:1}),tt=0;L.forEach(function(l){if(l.walks)l.walks.forEach(function(x){tt+=x.c})});return {text:dmy(w)+" {"+f(tt)+"}\n"+L.map(function(l){return l.line}).join("\n")}});
+ return {key:SY.key,days:S.log.map(function(l){return {date:l.date,line:l.line}}),weeks:weeks,bal:S.dogs.map(function(d){return {n:d.n,b:f(d.b)}})}}
+function syStat(){var e=$("sysat");if(!e)return;var p=function(n){return String(n).padStart(2,"0")},t="";
+ if(!SY.url||!SY.key)t="לא מוגדר";
+ else if(SY.dirty)t="ממתין לשליחה"+(SY.err?" · "+SY.err:"");
+ else if(SY.last){var d=new Date(SY.last);t="סונכרן לאחרונה: "+p(d.getDate())+"/"+p(d.getMonth()+1)+" ב-"+p(d.getHours())+":"+p(d.getMinutes())}
+ e.textContent=t}
+var syBusy=false,syAgain=false,syT=0;
+function syncNow(manual){
+ if(!SY.url||!SY.key){if(manual)toast("חסרים כתובת או מפתח");return}
+ if(syBusy){syAgain=true;return}
+ syBusy=true;SY.dirty=1;SY.err="";syPut();syStat();
+ fetch(SY.url,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(syPayload())})
+ .then(function(r){return r.text()})
+ .then(function(t){t=t.trim();
+  if(t==="ok"){SY.dirty=0;SY.last=Date.now();SY.err="";if(manual)toast("נשלח לגיליון")}
+  else if(t==="denied"){SY.err="המפתח הסודי לא תואם";if(manual)toast(SY.err)}
+  else{SY.err="תשובה לא צפויה מהגיליון";if(manual)toast(SY.err)}
+ })
+ .catch(function(){SY.err="אין חיבור, ינסה שוב";if(manual)toast("אין חיבור. ינסה שוב אוטומטית")})
+ .then(function(){syBusy=false;syPut();syStat();if(syAgain){syAgain=false;if(SY.err==="")syncNow()}})
+}
+function schedSync(){if(!SY.url||!SY.key)return;SY.dirty=1;syPut();clearTimeout(syT);syT=setTimeout(function(){syncNow()},1500)}
+$("syu").value=SY.url||"";$("syk").value=SY.key||"";
+$("sysave").onclick=function(){SY.url=$("syu").value.trim();SY.key=$("syk").value.trim();syPut();syncNow(true)};
+window.addEventListener("online",function(){if(SY.dirty)syncNow()});
+document.addEventListener("visibilitychange",function(){if(!document.hidden&&SY.dirty)syncNow()});
+syStat();if(SY.dirty)setTimeout(syncNow,800);
 document.querySelector("nav").onclick=function(e){
  var t=e.target.dataset.t;if(!t)return;renderWk();
  ["day","wk","set"].forEach(function(s){$(s).hidden=s!==t});
