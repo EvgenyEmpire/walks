@@ -80,7 +80,6 @@ pre{white-space:pre-wrap;word-break:break-word;margin:0;font:inherit;font-size:1
 <select id="wsel"></select>
 <div class="card"><pre id="wtxt"></pre></div>
 <div class="sm" id="wnote"></div>
-<button class="btn" id="copyw">העתק</button>
 <div id="ubox"></div>
 <h2>עריכה ומחיקת יום</h2>
 <div id="ldays"></div>
@@ -290,12 +289,11 @@ function renderWk(){
  var tt=0,oldN=0;L.forEach(function(l){if(l.walks)l.walks.forEach(function(x){tt+=x.c});else oldN++});
  $("wtxt").textContent=L.length?dmy(w)+" {"+f(tt)+"}\n"+L.map(function(l){return l.line}).join("\n"):"";
  $("wnote").textContent=oldN?"שימו לב: בשבוע הזה יש "+oldN+" ימים שנשמרו בגרסה ישנה, והם לא נכללים בסכום.":"";
- renderUndo();$("copyw").disabled=!L.length;
+ renderUndo();
  $("ldays").innerHTML=L.length?'<button class="btn alt vio" data-open="1">ערוך או מחק יום…</button><div id="dpick" class="card" hidden><select id="dsel">'+L.slice().map(function(l){return '<option value="'+l.date+'">'+dayName(l.date)+' '+dmy(l.date)+'</option>'}).join("")+'</select><div class="sm" id="dline" style="margin-top:8px"></div><button class="btn alt" id="dedit" style="color:var(--warn);border:1.5px solid var(--warn)">ערוך את היום שנבחר</button><button class="btn alt" id="dgo" style="color:var(--bad);border:1.5px solid var(--bad)">מחק את היום שנבחר</button></div>':"";
  var ds=$("dsel");if(ds){var td=iso(new Date()),c=L.filter(function(l){return l.date<=td});if(c.length)ds.value=c[c.length-1].date}
 }
 $("wsel").onchange=renderWk;
-$("copyw").onclick=function(){copy($("wtxt").textContent)};
 $("ldays").onclick=function(e){var t=e.target;
  if(t.dataset.open){var p=$("dpick");p.hidden=!p.hidden;dl();return}
  if(t.id==="dedit"){editDay($("dsel").value);return}
