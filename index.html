@@ -373,7 +373,8 @@ var VAPID="BKkGFOj6WkbYyfDpQyFFy3E0QADmPvxI0oFhou6eowmRqhDYbOr-_HUmOyTKydF2f9O2o
 function idb(){return new Promise(function(res,rej){var r=indexedDB.open("walks-db",1);r.onupgradeneeded=function(){r.result.createObjectStore("kv")};r.onsuccess=function(){res(r.result)};r.onerror=function(){rej(r.error)}})}
 function idbGet(k){return idb().then(function(db){return new Promise(function(res){var q=db.transaction("kv").objectStore("kv").get(k);q.onsuccess=function(){res(q.result)};q.onerror=function(){res()}})})}
 function idbSet(k,v){return idb().then(function(db){return new Promise(function(res,rej){var t=db.transaction("kv","readwrite");t.objectStore("kv").put(v,k);t.oncomplete=function(){res()};t.onerror=function(){rej(t.error)}})})}
-function mirror(){return idbSet("data",{t:Date.now(),days:S.log.map(function(l){return {date:l.date,line:l.line,paid:l.walks?l.walks.every(function(w){return w.mode==="full"}):null}})})}
+function cline(l){if(!l.walks)return l.line;var R=ev(l.walks,l.before),c=function(r){return (r.w.mode==="full"?"🟢":r.w.mode==="part"?"🟠":"🔴")+" "+r.t},m=R.filter(function(r){return !r.d.s}).map(c).join(", "),s=R.filter(function(r){return r.d.s}).map(c).join(", ");return dayName(l.date)+" - "+m+(m&&s?" / ":"")+s}
+function mirror(){return idbSet("data",{t:Date.now(),days:S.log.map(function(l){var c=l.line;try{c=cline(l)}catch(e){}return {date:l.date,line:l.line,cline:c}})})}
 function nStat(m){var t="";try{t=localStorage.getItem(NT)||""}catch(e){}
  $("nstat").textContent=m||(!("Notification"in window)?"הדפדפן לא תומך בהתראות":Notification.permission==="denied"?"ההתראות חסומות. אפשר לאפשר בהגדרות האתר ב-Chrome":(Notification.permission==="granted"&&t)?"התראות מופעלות בטלפון הזה":"התראות לא מופעלות")}
 function loadJs(u){return new Promise(function(res,rej){var s=document.createElement("script");s.src=u;s.onload=res;s.onerror=rej;document.head.appendChild(s)})}

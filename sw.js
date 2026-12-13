@@ -1,4 +1,4 @@
-var C="walks-v3";
+var C="walks-v4";
 var F=["./","index.html","manifest.json","icon-192.png","icon-512.png"];
 self.addEventListener("install",function(e){e.waitUntil(caches.open(C).then(function(c){return c.addAll(F)}));self.skipWaiting()});
 self.addEventListener("activate",function(e){e.waitUntil(caches.keys().then(function(k){return Promise.all(k.filter(function(x){return x!==C}).map(function(x){return caches.delete(x)}))}));self.clients.claim()});
@@ -17,8 +17,8 @@ function build(){
  return idbGet("data").then(function(D){
   var now=new Date(),y=new Date(now);y.setDate(y.getDate()-1);
   var td=dd(now),yd=dd(y),days=(D&&D.days)||[],L=[],ex=[];
-  [yd,td].forEach(function(x){var r=days.filter(function(l){return l.date===x})[0];if(r){ex.push(x);L.push((x===td?"▶ ":"")+(r.paid===true?"🟢 ":r.paid===false?"🔴 ":"")+r.line)}});
-  return {body:L.length?L.join("\n"):"אין ימים שמורים לאתמול ולהיום",dates:ex,edit:ex.indexOf(td)>=0?td:(ex[0]||td)}
+  [yd,td].forEach(function(x){var r=days.filter(function(l){return l.date===x})[0];if(r){ex.push(x);L.push(x===td?"▶ "+(r.cline||r.line):r.line)}});
+  return {body:L.length?L.join("\n\n"):"אין ימים שמורים לאתמול ולהיום",dates:ex,edit:ex.indexOf(td)>=0?td:(ex[0]||td)}
  })
 }
 function show(test){
