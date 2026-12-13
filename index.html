@@ -92,6 +92,11 @@ pre{white-space:pre-wrap;word-break:break-word;margin:0;font:inherit;font-size:1
 <h2>שבועות קודמים</h2>
 <div class="sm">בלשונית "להעתקה" מוצג רק השבוע הנוכחי (ושבועות עתידיים). השבועות הקודמים נשמרים בטלפון, ואפשר להציג אותם כאן.</div>
 <button class="btn alt" id="old">הצג שבועות קודמים</button>
+<h2>התראות</h2>
+<div class="sm">התראה בערב עם השורות של אתמול והיום. צריך להפעיל פעם אחת בטלפון הזה.</div>
+<button class="btn alt" id="ntoggle">הפעל התראות</button>
+<button class="btn alt" id="ntest">שלח התראת בדיקה</button>
+<div class="sm" id="nstat" style="margin-top:6px"></div>
 <h2>סנכרון ל-Google Sheets</h2>
 <div class="sm">הגיליון הוא עותק בלבד. הכתובת והמפתח נשמרים רק בטלפון הזה, ולא בקוד.</div>
 <input type="text" id="syu" dir="ltr" placeholder="Web app URL (מסתיים ב-/exec)" autocomplete="off">
@@ -125,7 +130,7 @@ if(!S.m4){S.dogs.forEach(function(d){if(d.n==="גבי")d.m="full"});S.m4=1;persi
 if(!S.m5){S.dogs.forEach(function(d){if(d.n==="זיגי")d.m="full"});S.m5=1;persist()}
 if(S.undo){S.hist=[S.undo];delete S.undo}
 if(S.hist)S.hist=S.hist.filter(function(h){return h.w.indexOf("שחזור")!==0});
-function persist(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){S.hist=[];try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e2){}}if(window.schedSync)schedSync()}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){S.hist=[];try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e2){}}if(window.schedSync)schedSync();try{mirror()}catch(e){}}
 var $=function(i){return document.getElementById(i)};
 function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;")}
 function toast(m){var t=$("toast");t.textContent=m;t.className="show";clearTimeout(toast.h);toast.h=setTimeout(function(){t.className=""},2200)}
@@ -362,7 +367,62 @@ document.querySelector("nav").onclick=function(e){
  ["day","wk","set"].forEach(function(s){$(s).hidden=s!==t});
  Array.prototype.forEach.call(document.querySelectorAll("nav button"),function(b){b.className=b.dataset.t===t?"on":""})
 };
+var NK="dogwalk-conf",NT="dogwalk-ntok";
+var FB={apiKey:"AIzaSyAvQ1QvZpTwxwkMxguAZk-pFdOEZACIvq0",authDomain:"walks-63e18.firebaseapp.com",projectId:"walks-63e18",storageBucket:"walks-63e18.firebasestorage.app",messagingSenderId:"1085765975816",appId:"1:1085765975816:web:5fc580e55945b4862776bd"};
+var VAPID="BKkGFOj6WkbYyfDpQyFFy3E0QADmPvxI0oFhou6eowmRqhDYbOr-_HUmOyTKydF2f9O2o1BDDpJ66DADGRI89WE";
+function idb(){return new Promise(function(res,rej){var r=indexedDB.open("walks-db",1);r.onupgradeneeded=function(){r.result.createObjectStore("kv")};r.onsuccess=function(){res(r.result)};r.onerror=function(){rej(r.error)}})}
+function idbGet(k){return idb().then(function(db){return new Promise(function(res){var q=db.transaction("kv").objectStore("kv").get(k);q.onsuccess=function(){res(q.result)};q.onerror=function(){res()}})})}
+function idbSet(k,v){return idb().then(function(db){return new Promise(function(res,rej){var t=db.transaction("kv","readwrite");t.objectStore("kv").put(v,k);t.oncomplete=function(){res()};t.onerror=function(){rej(t.error)}})})}
+function mirror(){return idbSet("data",{t:Date.now(),days:S.log.map(function(l){return {date:l.date,line:l.line,paid:l.walks?l.walks.every(function(w){return w.mode==="full"}):null}})})}
+function nStat(m){var t="";try{t=localStorage.getItem(NT)||""}catch(e){}
+ $("nstat").textContent=m||(!("Notification"in window)?"הדפדפן לא תומך בהתראות":Notification.permission==="denied"?"ההתראות חסומות. אפשר לאפשר בהגדרות האתר ב-Chrome":(Notification.permission==="granted"&&t)?"התראות מופעלות בטלפון הזה":"התראות לא מופעלות")}
+function loadJs(u){return new Promise(function(res,rej){var s=document.createElement("script");s.src=u;s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
+function sendTok(tok){
+ if(!SY.url||!SY.key){toast("הטוקן נשמר בטלפון. חסרים כתובת ומפתח סנכרון");return Promise.resolve()}
+ return fetch(SY.url,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({key:SY.key,action:"token",token:tok})})
+ .then(function(r){return r.text()})
+ .then(function(t){toast(t.trim()==="ok"?"הטוקן נשמר ב-Apps Script":"הטוקן נשמר בטלפון. Apps Script עוד לא מוכן (שלב 3)")})
+ .catch(function(){toast("הטוקן נשמר בטלפון. לא הצלחתי לשלוח ל-Apps Script")})
+}
+$("ntoggle").onclick=function(){
+ if(!("Notification"in window)||!navigator.serviceWorker){nStat();return}
+ nStat("מבקש הרשאה…");
+ Notification.requestPermission().then(function(p){
+  if(p!=="granted"){nStat();throw 0}
+  nStat("מתחבר ל-Firebase…");
+  var G="https://www.gstatic.com/firebasejs/10.14.1/";
+  return loadJs(G+"firebase-app-compat.js").then(function(){return loadJs(G+"firebase-messaging-compat.js")})
+ })
+ .then(function(){return navigator.serviceWorker.ready})
+ .then(function(reg){if(!firebase.apps.length)firebase.initializeApp(FB);return firebase.messaging().getToken({vapidKey:VAPID,serviceWorkerRegistration:reg})})
+ .then(function(tok){if(!tok)throw 1;localStorage.setItem(NT,tok);nStat();return sendTok(tok)})
+ .catch(function(e){if(e!==0)nStat("שגיאה בהפעלת ההתראות"+(e&&e.code?" ("+e.code+")":""))})
+};
+$("ntest").onclick=function(){
+ if(!("Notification"in window)||Notification.permission!=="granted"){toast("צריך קודם להפעיל התראות");return}
+ navigator.serviceWorker.ready.then(function(reg){return mirror().then(function(){reg.active.postMessage({type:"test"});toast("נשלחה בדיקה")})}).catch(function(){toast("הבדיקה נכשלה")})
+};
+function openDate(dt){
+ if(!/^\d{4}-\d\d-\d\d$/.test(dt||""))return;
+ if(S.log.some(function(l){return l.date===dt})){EDIT=null;editDay(dt);return}
+ EDIT=null;$("dt").value=dt;sel=defSel();
+ document.querySelector("nav button[data-t=day]").click();renderDay()
+}
+function applyConf(){
+ return idbGet("confirm").then(function(c){
+  if(!c||!c.length)return;
+  var o={};try{o=JSON.parse(localStorage.getItem(NK))||{}}catch(e){}
+  c.forEach(function(x){o[x]=Date.now()});
+  try{localStorage.setItem(NK,JSON.stringify(o))}catch(e){}
+  return idbSet("confirm",[]).then(function(){toast("אושר מההתראה")})
+ }).catch(function(){})
+}
+if(navigator.serviceWorker)navigator.serviceWorker.addEventListener("message",function(e){var m=e.data||{};if(m.type==="edit")openDate(m.date);else if(m.type==="conf")applyConf()});
+document.addEventListener("visibilitychange",function(){if(!document.hidden)applyConf()});
 renderDay();renderWk();renderSet();
+nStat();try{mirror().catch(function(){})}catch(e){}applyConf();
+var QE=/[?&]edit=(\d{4}-\d\d-\d\d)/.exec(location.search);
+if(QE){openDate(QE[1]);try{history.replaceState(null,"",location.pathname)}catch(e){}}
 </script>
 <script>if("serviceWorker"in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}</script>
 </body>
