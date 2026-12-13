@@ -5,7 +5,6 @@
 <title>Walks</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2b6a9e">
-<script>try{var LK=localStorage.getItem("dogwalk-look");if(LK)document.documentElement.setAttribute("data-look",LK)}catch(e){}</script>
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
@@ -50,10 +49,6 @@ pre{white-space:pre-wrap;word-break:break-word;margin:0;font:inherit;font-size:1
 #toast.show{opacity:1}
 .neg{color:var(--bad)}
 #symodal{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:20;display:flex;align-items:flex-start;justify-content:center;padding:calc(40px + env(safe-area-inset-top,0px)) 14px 14px;overflow:auto}#symodal[hidden]{display:none}#symodal .card{width:100%;max-width:520px}
-@media (prefers-color-scheme:light){:root[data-look="clean"]{--bg:#eef3f8;--card:#fff;--ink:#14232f;--mute:#52636f;--line:#d3dde6;--acc:#1f5f99;--ok:#1b6e45;--bad:#a8322a}}
-:root[data-look="clean"] body{font-family:"Heebo",system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
-:root[data-look="clean"] .card{border-radius:14px}
-:root[data-look="clean"] nav button,:root[data-look="clean"] .btn{border-radius:14px}
 </style>
 </head>
 <body>
@@ -98,8 +93,6 @@ pre{white-space:pre-wrap;word-break:break-word;margin:0;font:inherit;font-size:1
 <h2>שבועות קודמים</h2>
 <div class="sm">בלשונית "להעתקה" מוצג רק השבוע הנוכחי (ושבועות עתידיים). השבועות הקודמים נשמרים בטלפון, ואפשר להציג אותם כאן.</div>
 <button class="btn alt" id="old">הצג שבועות קודמים</button>
-<h2>מראה</h2>
-<div class="seg" id="lookseg"><button data-look="">רגיל</button><button data-look="clean">כחול נקי</button></div>
 <h2>התראות</h2>
 <div class="sm">התראה בערב עם השורות של אתמול והיום. צריך להפעיל פעם אחת בטלפון הזה.</div>
 <button class="btn alt" id="ntoggle">הפעל התראות</button>
@@ -296,7 +289,7 @@ function renderWk(){
  $("wtxt").textContent=L.length?dmy(w)+" {"+f(tt)+"}\n"+L.map(function(l){return l.line}).join("\n"):"";
  $("wnote").textContent=oldN?"שימו לב: בשבוע הזה יש "+oldN+" ימים שנשמרו בגרסה ישנה, והם לא נכללים בסכום.":"";
  renderUndo();$("copyw").disabled=!L.length;
- $("ldays").innerHTML=L.length?'<button class="btn alt" data-open="1">ערוך או מחק יום…</button><div id="dpick" class="card" hidden><select id="dsel">'+L.slice().map(function(l){return '<option value="'+l.date+'">'+dayName(l.date)+' '+dmy(l.date)+'</option>'}).join("")+'</select><div class="sm" id="dline" style="margin-top:8px"></div><button class="btn alt" id="dedit" style="color:var(--warn);border:1.5px solid var(--warn)">ערוך את היום שנבחר</button><button class="btn alt" id="dgo" style="color:var(--bad);border:1.5px solid var(--bad)">מחק את היום שנבחר</button></div>':"";
+ $("ldays").innerHTML=L.length?'<button class="btn alt" data-open="1" style="color:var(--acc);border:1.5px solid var(--acc);background:color-mix(in srgb,var(--acc) 10%,transparent)">ערוך או מחק יום…</button><div id="dpick" class="card" hidden><select id="dsel">'+L.slice().map(function(l){return '<option value="'+l.date+'">'+dayName(l.date)+' '+dmy(l.date)+'</option>'}).join("")+'</select><div class="sm" id="dline" style="margin-top:8px"></div><button class="btn alt" id="dedit" style="color:var(--warn);border:1.5px solid var(--warn)">ערוך את היום שנבחר</button><button class="btn alt" id="dgo" style="color:var(--bad);border:1.5px solid var(--bad)">מחק את היום שנבחר</button></div>':"";
  var ds=$("dsel");if(ds){var td=iso(new Date()),c=L.filter(function(l){return l.date<=td});if(c.length)ds.value=c[c.length-1].date}
 }
 $("wsel").onchange=renderWk;
@@ -434,13 +427,6 @@ function applyConf(){
 if(navigator.serviceWorker)navigator.serviceWorker.addEventListener("message",function(e){var m=e.data||{};if(m.type==="edit")openDate(m.date);else if(m.type==="conf")applyConf()});
 document.addEventListener("visibilitychange",function(){if(!document.hidden)applyConf()});
 renderDay();renderWk();renderSet();
-function applyLook(){var v="";try{v=localStorage.getItem("dogwalk-look")||""}catch(e){}
- if(v)document.documentElement.setAttribute("data-look",v);else document.documentElement.removeAttribute("data-look");
- if(v==="clean"&&!document.getElementById("hfont")){var l=document.createElement("link");l.id="hfont";l.rel="stylesheet";l.href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;600;700&display=swap";document.head.appendChild(l)}
- Array.prototype.forEach.call(document.querySelectorAll("#lookseg button"),function(b){b.className=b.dataset.look===v?"on":""});
- var m=document.querySelector("meta[name=theme-color]");if(m)m.content=v==="clean"?"#1f5f99":"#2b6a9e"}
-$("lookseg").onclick=function(e){var v=e.target.dataset.look;if(v===undefined)return;try{if(v)localStorage.setItem("dogwalk-look",v);else localStorage.removeItem("dogwalk-look")}catch(x){}applyLook();toast(v?"המראה הוחלף: כחול נקי":"המראה הוחלף: רגיל")};
-applyLook();
 nStat();try{mirror().catch(function(){})}catch(e){}applyConf();
 var QE=/[?&]edit=(\d{4}-\d\d-\d\d)/.exec(location.search);
 if(QE){openDate(QE[1]);try{history.replaceState(null,"",location.pathname)}catch(e){}}
