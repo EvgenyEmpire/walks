@@ -1,4 +1,4 @@
-var C="walks-v4";
+var C="walks-v5";
 var F=["./","index.html","manifest.json","icon-192.png","icon-512.png"];
 self.addEventListener("install",function(e){e.waitUntil(caches.open(C).then(function(c){return c.addAll(F)}));self.skipWaiting()});
 self.addEventListener("activate",function(e){e.waitUntil(caches.keys().then(function(k){return Promise.all(k.filter(function(x){return x!==C}).map(function(x){return caches.delete(x)}))}));self.clients.claim()});
@@ -16,14 +16,14 @@ function dd(d){return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+(
 function build(){
  return idbGet("data").then(function(D){
   var now=new Date(),y=new Date(now);y.setDate(y.getDate()-1);
-  var td=dd(now),yd=dd(y),days=(D&&D.days)||[],L=[],ex=[];
-  [yd,td].forEach(function(x){var r=days.filter(function(l){return l.date===x})[0];if(r){ex.push(x);L.push(x===td?"▶ "+(r.cline||r.line):r.line)}});
-  return {body:L.length?L.join("\n\n"):"אין ימים שמורים לאתמול ולהיום",dates:ex,edit:ex.indexOf(td)>=0?td:(ex[0]||td)}
+  var td=dd(now),yd=dd(y),days=(D&&D.days)||[],L=[],ex=[],ln={};
+  [yd,td].forEach(function(x){var r=days.filter(function(l){return l.date===x})[0];if(r){ex.push(x);ln[x]=r.line;L.push(x===td?"▶ "+(r.cline||r.line):r.line)}});
+  return {body:L.length?L.join("\n\n"):"אין ימים שמורים לאתמול ולהיום",dates:ex,lines:ln,edit:ex.indexOf(td)>=0?td:(ex[0]||td)}
  })
 }
 function show(test){
  return build().then(function(b){
-  return self.registration.showNotification(test?"Walks (בדיקה)":"Walks",{body:b.body,tag:"walks-daily",renotify:true,lang:"he",dir:"rtl",icon:"icon-192.png",badge:"badge-96.png",data:{dates:b.dates,edit:b.edit},actions:[{action:"ok",title:"אשר"},{action:"edit",title:"שנה"}]})
+  return self.registration.showNotification(test?"Walks (בדיקה)":"Walks",{body:b.body,tag:"walks-daily",renotify:true,lang:"he",dir:"rtl",icon:"icon-192.png",badge:"badge-96.png",data:{dates:b.dates,edit:b.edit,lines:b.lines},actions:[{action:"ok",title:"אשר"},{action:"edit",title:"שנה"}]})
  })
 }
 self.addEventListener("push",function(e){
@@ -33,7 +33,7 @@ self.addEventListener("message",function(e){if(e.data&&e.data.type==="test")e.wa
 self.addEventListener("notificationclick",function(e){
  var n=e.notification,d=n.data||{},a=e.action;n.close();
  if(a==="ok"){
-  e.waitUntil(idbGet("confirm").then(function(c){c=c||[];(d.dates||[]).forEach(function(x){if(c.indexOf(x)<0)c.push(x)});return idbSet("confirm",c)}).then(function(){return clients.matchAll({type:"window",includeUncontrolled:true})}).then(function(cs){cs.forEach(function(c){c.postMessage({type:"conf"})})}));
+  e.waitUntil(idbGet("confirm").then(function(c){c=c||[];(d.dates||[]).forEach(function(x){c=c.filter(function(y){return (y&&y.d)!==x&&y!==x});c.push({d:x,l:(d.lines||{})[x]})});return idbSet("confirm",c)}).then(function(){return clients.matchAll({type:"window",includeUncontrolled:true})}).then(function(cs){cs.forEach(function(c){c.postMessage({type:"conf"})})}));
   return
  }
  var url=new URL("./?edit="+(d.edit||""),self.registration.scope).href;

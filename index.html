@@ -80,6 +80,7 @@ pre{white-space:pre-wrap;word-break:break-word;margin:0;font:inherit;font-size:1
 <select id="wsel"></select>
 <div class="card"><pre id="wtxt"></pre></div>
 <div class="sm" id="wnote"></div>
+<div class="sm" id="wconf" style="margin-top:4px"></div>
 <div id="ubox"></div>
 <h2>עריכה ומחיקת יום</h2>
 <div id="ldays"></div>
@@ -289,20 +290,23 @@ function renderWk(){
  var tt=0,oldN=0;L.forEach(function(l){if(l.walks)l.walks.forEach(function(x){tt+=x.c});else oldN++});
  $("wtxt").textContent=L.length?dmy(w)+" {"+f(tt)+"}\n"+L.map(function(l){return l.line}).join("\n"):"";
  $("wnote").textContent=oldN?"שימו לב: בשבוע הזה יש "+oldN+" ימים שנשמרו בגרסה ישנה, והם לא נכללים בסכום.":"";
+ var cd=[],pw=[];L.forEach(function(l){var s="אבגדהוש"[pd(l.date).getDay()]+"'";(isCF(l)?cd:pw).push(s)});
+ $("wconf").textContent=L.length?(cd.length?"✓ אושרו: "+cd.join(" "):"")+(cd.length&&pw.length?" · ":"")+(pw.length?"ממתינים לאישור: "+pw.join(" "):""):"";
  renderUndo();
- $("ldays").innerHTML=L.length?'<button class="btn alt vio" data-open="1">ערוך או מחק יום…</button><div id="dpick" class="card" hidden><select id="dsel">'+L.slice().map(function(l){return '<option value="'+l.date+'">'+dayName(l.date)+' '+dmy(l.date)+'</option>'}).join("")+'</select><div class="sm" id="dline" style="margin-top:8px"></div><button class="btn alt" id="dedit" style="color:var(--warn);border:1.5px solid var(--warn)">ערוך את היום שנבחר</button><button class="btn alt" id="dgo" style="color:var(--bad);border:1.5px solid var(--bad)">מחק את היום שנבחר</button></div>':"";
+ $("ldays").innerHTML=L.length?'<button class="btn alt vio" data-open="1">ערוך או מחק יום…</button><div id="dpick" class="card" hidden><select id="dsel">'+L.slice().map(function(l){return '<option value="'+l.date+'">'+dayName(l.date)+' '+dmy(l.date)+(isCF(l)?' ✓':'')+'</option>'}).join("")+'</select><div class="sm" id="dline" style="margin-top:8px"></div><button class="btn alt" id="dok" style="color:var(--ok);border:1px solid color-mix(in srgb,var(--ok) 45%,transparent);background:color-mix(in srgb,var(--ok) 8%,transparent)">אשר את היום שנבחר</button><button class="btn alt" id="dedit" style="color:var(--warn);border:1.5px solid var(--warn)">ערוך את היום שנבחר</button><button class="btn alt" id="dgo" style="color:var(--bad);border:1.5px solid var(--bad)">מחק את היום שנבחר</button></div>':"";
  var ds=$("dsel");if(ds){var td=iso(new Date()),c=L.filter(function(l){return l.date<=td});if(c.length)ds.value=c[c.length-1].date}
 }
 $("wsel").onchange=renderWk;
 $("ldays").onclick=function(e){var t=e.target;
  if(t.dataset.open){var p=$("dpick");p.hidden=!p.hidden;dl();return}
+ if(t.id==="dok"){var dv=$("dsel").value,le=S.log.filter(function(x){return x.date===dv})[0];if(!le)return;var cf=getCF();cf[dv]=le.line;try{localStorage.setItem(NK,JSON.stringify(cf))}catch(x){}schedSync();renderWk();$("dpick").hidden=false;$("dsel").value=dv;dl();toast("אושר");return}
  if(t.id==="dedit"){editDay($("dsel").value);return}
  if(t.id==="dgo"){if(t.dataset.sure!=="1"){t.dataset.sure="1";t.textContent="בטוח? לחץ שוב למחיקה";return}delLog($("dsel").value)}};
 $("ldays").onchange=function(e){if(e.target.id==="dsel"){var b=$("dgo");b.dataset.sure="0";b.textContent="מחק את היום שנבחר";dl()}};
-function dl(){var s=$("dsel");if(!s)return;var l=S.log.filter(function(x){return x.date===s.value})[0];$("dline").textContent=l?l.line:""}
+function dl(){var s=$("dsel");if(!s)return;var l=S.log.filter(function(x){return x.date===s.value})[0];$("dline").textContent=l?l.line:"";var b=$("dok");if(b){var c=!!l&&isCF(l);b.textContent=c?"✓ היום הזה מאושר":"אשר את היום שנבחר";b.disabled=c}}
 function delLog(dt){
  var i=S.log.findIndex(function(l){return l.date===dt});if(i<0)return;
- snap("מחיקת "+dayName(dt)+" "+dmy(dt),dt);rebuild(i,null);persist();renderWk();renderSet();renderDay();toast("היום "+dmy(dt)+" נמחק")
+ snap("מחיקת "+dayName(dt)+" "+dmy(dt),dt);rebuild(i,null);clrCF(dt);persist();renderWk();renderSet();renderDay();toast("היום "+dmy(dt)+" נמחק")
 }
 
 function renderSet(){
@@ -334,13 +338,13 @@ $("dogs").onclick=function(e){
  S.dogs=S.dogs.filter(function(d){return d.id!=id});delete sel[id];persist();renderSet();renderDay()
 };
 $("add").onclick=function(){S.dogs.push({id:S.nid++,n:"כלב חדש",p:50,d:null,b:0,s:0});persist();renderSet();renderDay()};
-$("rst").onclick=function(){var b=$("rst");if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="בטוח? לחץ שוב לאיפוס";return}b.dataset.sure="0";b.textContent="אפס יתרות והיסטוריה";snap("איפוס יתרות והיסטוריה");S.dogs.forEach(function(d){d.b=0});S.log=[];EDIT=null;persist();sel=defSel();renderDay();renderWk();renderSet();toast("אופס")};
+$("rst").onclick=function(){var b=$("rst");if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="בטוח? לחץ שוב לאיפוס";return}b.dataset.sure="0";b.textContent="אפס יתרות והיסטוריה";snap("איפוס יתרות והיסטוריה");S.dogs.forEach(function(d){d.b=0});S.log=[];clrCF();EDIT=null;persist();sel=defSel();renderDay();renderWk();renderSet();toast("אופס")};
 $("old").onclick=function(){SHOWOLD=!SHOWOLD;$("old").textContent=SHOWOLD?"הסתר שבועות קודמים":"הצג שבועות קודמים";renderWk();toast(SHOWOLD?"השבועות הקודמים מוצגים בלשונית להעתקה":"השבועות הקודמים מוסתרים")};
 var SK="dogwalk-sync",SY;try{SY=JSON.parse(localStorage.getItem(SK))||{}}catch(e){SY={}}
 function syPut(){try{localStorage.setItem(SK,JSON.stringify(SY))}catch(e){}}
 function syPayload(){var g={};S.log.forEach(function(l){var w=wkStart(l.date);(g[w]=g[w]||[]).push(l)});
  var weeks=Object.keys(g).sort().reverse().map(function(w){var L=g[w].slice().sort(function(a,b){return a.date<b.date?-1:1}),tt=0;L.forEach(function(l){if(l.walks)l.walks.forEach(function(x){tt+=x.c})});return {text:dmy(w)+" {"+f(tt)+"}\n"+L.map(function(l){return l.line}).join("\n")}});
- return {key:SY.key,days:S.log.map(function(l){return {date:l.date,line:l.line}}),weeks:weeks,bal:S.dogs.map(function(d){return {n:d.n,b:f(d.b)}})}}
+ return {key:SY.key,days:S.log.map(function(l){return {date:l.date,line:l.line}}),weeks:weeks,conf:S.log.filter(isCF).map(function(l){return l.date}),bal:S.dogs.map(function(d){return {n:d.n,b:f(d.b)}})}}
 function syStat(){var e=$("sysat");if(!e)return;var p=function(n){return String(n).padStart(2,"0")},t="";
  if(!SY.url||!SY.key)t="לא מוגדר";
  else if(SY.dirty)t="ממתין לשליחה"+(SY.err?" · "+SY.err:"");
@@ -380,6 +384,9 @@ function idb(){return new Promise(function(res,rej){var r=indexedDB.open("walks-
 function idbGet(k){return idb().then(function(db){return new Promise(function(res){var q=db.transaction("kv").objectStore("kv").get(k);q.onsuccess=function(){res(q.result)};q.onerror=function(){res()}})})}
 function idbSet(k,v){return idb().then(function(db){return new Promise(function(res,rej){var t=db.transaction("kv","readwrite");t.objectStore("kv").put(v,k);t.oncomplete=function(){res()};t.onerror=function(){rej(t.error)}})})}
 function cline(l){if(!l.walks)return l.line;var R=ev(l.walks,l.before),c=function(r){return (r.w.mode==="full"?"🟢":r.w.mode==="part"?"🟠":"🔴")+" "+r.t},m=R.filter(function(r){return !r.d.s}).map(c).join(", "),s=R.filter(function(r){return r.d.s}).map(c).join(", ");return dayName(l.date)+" - "+m+(m&&s?" / ":"")+s}
+function getCF(){try{return JSON.parse(localStorage.getItem(NK))||{}}catch(e){return {}}}
+function isCF(l){return typeof getCF()[l.date]==="string"}
+function clrCF(d){var c=d?getCF():{};if(d)delete c[d];try{localStorage.setItem(NK,JSON.stringify(c))}catch(e){}}
 function mirror(){return idbSet("data",{t:Date.now(),days:S.log.map(function(l){var c=l.line;try{c=cline(l)}catch(e){}return {date:l.date,line:l.line,cline:c}})})}
 function nStat(m){var t="";try{t=localStorage.getItem(NT)||""}catch(e){}
  $("nstat").textContent=m||(!("Notification"in window)?"הדפדפן לא תומך בהתראות":Notification.permission==="denied"?"ההתראות חסומות. אפשר לאפשר בהגדרות האתר ב-Chrome":(Notification.permission==="granted"&&t)?"התראות מופעלות בטלפון הזה":"התראות לא מופעלות")}
@@ -419,9 +426,9 @@ function applyConf(){
  return idbGet("confirm").then(function(c){
   if(!c||!c.length)return;
   var o={};try{o=JSON.parse(localStorage.getItem(NK))||{}}catch(e){}
-  c.forEach(function(x){o[x]=Date.now()});
+  c.forEach(function(x){if(typeof x==="string"){var e=S.log.filter(function(l){return l.date===x})[0];if(e)o[x]=e.line}else if(x&&x.d&&x.l)o[x.d]=x.l});
   try{localStorage.setItem(NK,JSON.stringify(o))}catch(e){}
-  return idbSet("confirm",[]).then(function(){toast("אושר מההתראה")})
+  schedSync();return idbSet("confirm",[]).then(function(){renderWk();toast("אושר מההתראה")})
  }).catch(function(){})
 }
 if(navigator.serviceWorker)navigator.serviceWorker.addEventListener("message",function(e){var m=e.data||{};if(m.type==="edit")openDate(m.date);else if(m.type==="conf")applyConf()});
