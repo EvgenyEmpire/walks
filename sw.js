@@ -1,4 +1,4 @@
-var C="walks-v2";
+var C="walks-v3";
 var F=["./","index.html","manifest.json","icon-192.png","icon-512.png"];
 self.addEventListener("install",function(e){e.waitUntil(caches.open(C).then(function(c){return c.addAll(F)}));self.skipWaiting()});
 self.addEventListener("activate",function(e){e.waitUntil(caches.keys().then(function(k){return Promise.all(k.filter(function(x){return x!==C}).map(function(x){return caches.delete(x)}))}));self.clients.claim()});
@@ -23,7 +23,7 @@ function build(){
 }
 function show(test){
  return build().then(function(b){
-  return self.registration.showNotification(test?"Walks (בדיקה)":"Walks",{body:b.body,tag:"walks-daily",renotify:true,lang:"he",dir:"rtl",icon:"icon-192.png",badge:"icon-192.png",data:{dates:b.dates,edit:b.edit},actions:[{action:"ok",title:"אשר"},{action:"edit",title:"שנה"}]})
+  return self.registration.showNotification(test?"Walks (בדיקה)":"Walks",{body:b.body,tag:"walks-daily",renotify:true,lang:"he",dir:"rtl",icon:"icon-192.png",badge:"badge-96.png",data:{dates:b.dates,edit:b.edit},actions:[{action:"ok",title:"אשר"},{action:"edit",title:"שנה"}]})
  })
 }
 self.addEventListener("push",function(e){
