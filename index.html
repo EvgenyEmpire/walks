@@ -84,7 +84,7 @@ pre{white-space:pre-wrap;word-break:break-word;margin:0;font:inherit;font-size:1
 <div id="ubox"></div>
 <h2>עריכה ומחיקת יום</h2>
 <div id="ldays"></div>
-<div class="sm">מחיקה או עריכה של יום מחשבת מחדש את היתרות ואת המספרים בימים שאחריו. ימים שנשמרו לפני העדכון הזה מתעדכנים רק ביתרה, ולא בשורה שנכתבה.</div>
+<div class="sm">רשום מחיקה/עריכה של יום מחשבת יתרות מחדש</div>
 </section>
 
 <section id="set" hidden>
@@ -237,7 +237,7 @@ function undoAt(k,b){var H=S.hist||[],u=H[k];if(!u)return;
  
  var rest=H.slice(k+1);
  S=JSON.parse(u.d);S.hist=rest;HV=0;EDIT=null;var cf=getCF();Object.keys(cf).forEach(function(k2){if(!S.log.some(function(l){return l.date===k2}))delete cf[k2]});try{localStorage.setItem(NK,JSON.stringify(cf))}catch(e){}persist();sel=defSel();renderDay();renderWk();renderSet();toast("השחזור בוצע")}
-function renderUndo(){var H=S.hist||[],p=function(n){return String(n).padStart(2,"0")},ts=function(t){var d=new Date(t);return p(d.getDate())+"/"+p(d.getMonth()+1)+" ב-"+p(d.getHours())+":"+p(d.getMinutes())},g="color:var(--ok);border:1px solid color-mix(in srgb,var(--ok) 45%,transparent);background:color-mix(in srgb,var(--ok) 8%,transparent)",h="";if(H[0]&&Date.now()-H[0].t<36e5)h='<div class="card"><div class="sm">השינוי האחרון: '+esc(H[0].w)+' · '+ts(H[0].t)+'</div><button class="btn alt" data-undo="0" style="'+g+'">↩ חזור למצב שלפני השינוי</button></div>';if(!hhOn()){$("ubox").innerHTML="";$("ubox2").innerHTML="";return}$("ubox2").innerHTML="";$("ubox").innerHTML=(HVOPEN?hvHtml(H,g,ts):'<h2>היסטוריית שינויים</h2><div class="sm">צפייה בלבד: אפשר לראות איך הימים נראו לפני כל אחד מהשינויים האחרונים ולהשוות.</div>')+'<button class="btn alt" data-hvt="1">'+(HVOPEN?"הסתר היסטוריית שינויים":"הצג היסטוריית שינויים")+'</button>'}
+function renderUndo(){var H=S.hist||[],p=function(n){return String(n).padStart(2,"0")},ts=function(t){var d=new Date(t);return p(d.getDate())+"/"+p(d.getMonth()+1)+" ב-"+p(d.getHours())+":"+p(d.getMinutes())},g="color:var(--ok);border:1px solid color-mix(in srgb,var(--ok) 45%,transparent);background:color-mix(in srgb,var(--ok) 8%,transparent)",h="";if(H[0]&&Date.now()-H[0].t<36e5)h='<div class="card"><div class="sm">השינוי האחרון: '+esc(H[0].w)+' · '+ts(H[0].t)+'</div><button class="btn alt" data-undo="0" style="'+g+'">↩ חזור למצב שלפני השינוי</button></div>';if(!hhOn()){$("ubox").innerHTML="";$("ubox2").innerHTML="";return}$("ubox2").innerHTML="";$("ubox").innerHTML=(HVOPEN?hvHtml(H,g,ts):'<h2>היסטוריית שינויים</h2><div class="sm">צפייה בלבד: אפשר לראות איך הימים נראו לפני כל אחד מהשינויים האחרונים ולהשוות.</div>')+'<button class="btn alt" data-hvt="1" style="color:var(--acc);border:1px solid color-mix(in srgb,var(--acc) 45%,transparent);background:color-mix(in srgb,var(--acc) 8%,transparent)">'+(HVOPEN?"הסתר היסטוריית שינויים":"הצג היסטוריית שינויים")+'</button>'}
 document.addEventListener("click",function(e){var t=e.target.dataset;if(!t)return;if(t.hvt!=null){HVOPEN=!HVOPEN;HV=0;renderUndo();return}if(t.hv!=null){HV+=+t.hv;renderUndo();return}if(t.undo!=null)undoAt(+t.undo,e.target)});
 function editDay(dt){
  var e=S.log.filter(function(l){return l.date===dt})[0];if(!e)return;
