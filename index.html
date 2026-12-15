@@ -101,7 +101,7 @@ pre{white-space:pre-wrap;word-break:break-word;margin:0;font:inherit;font-size:1
 <div class="sm" id="nstat" style="margin-top:6px"></div>
 <button class="btn alt" id="syopen">סנכרון ל-Google Sheets…</button>
 <div class="sm" id="sysat2" style="margin-top:6px"></div>
-<div id="symodal" hidden><div class="card"><h2 style="margin-top:0">סנכרון ל-Google Sheets</h2>
+<div id="symodal" hidden><div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">סנכרון ל-Google Sheets</h2><button class="chip" id="sypen" aria-label="עריכה" style="padding:6px 12px;font-size:18px" hidden>✏️</button></div>
 <div class="sm">הגיליון הוא עותק בלבד. הכתובת והמפתח נשמרים רק בטלפון הזה, ולא בקוד.</div>
 <input type="text" id="syu" dir="ltr" placeholder="Web app URL (מסתיים ב-/exec)" autocomplete="off" style="margin-top:8px">
 <input type="text" id="syk" dir="ltr" placeholder="מפתח סודי" autocomplete="off" style="margin-top:6px">
@@ -111,7 +111,7 @@ pre{white-space:pre-wrap;word-break:break-word;margin:0;font:inherit;font-size:1
 <h2>היסטוריית שינויים</h2>
 <label class="sm"><input type="checkbox" id="hhs" checked> להציג בלשונית "להעתקה" כפתור לצפייה בשינויים האחרונים</label>
 <h2>התחלה מאפס</h2>
-<div class="sm">מאפס את כל היתרות ואת ההיסטוריה של הימים. הכלבים וההגדרות נשארים. כדאי לגבות קודם.</div>
+<div class="sm">מאפס רק את היתרות וההיסטוריה של הימים.</div>
 <button class="btn alt" id="rst" style="color:var(--bad);border:1.5px solid var(--bad)">אפס יתרות והיסטוריה</button>
 <div id="ubox2"></div>
 </section>
@@ -368,8 +368,11 @@ function syncNow(manual){
 }
 function schedSync(){if(!SY.url||!SY.key)return;SY.dirty=1;syPut();clearTimeout(syT);syT=setTimeout(function(){syncNow()},1500)}
 $("syu").value=SY.url||"";$("syk").value=SY.key||"";
-$("syopen").onclick=function(){$("symodal").hidden=false};$("syclose").onclick=function(){$("symodal").hidden=true};
-$("sysave").onclick=function(){SY.url=$("syu").value.trim();SY.key=$("syk").value.trim();syPut();syncNow(true)};
+function syLock(){var l=!!(SY.url&&SY.key);$("syu").readOnly=l;$("syk").readOnly=l;$("syu").style.opacity=l?".6":"1";$("syk").style.opacity=l?".6":"1";$("sypen").hidden=!l}
+syLock();
+$("sypen").onclick=function(){$("syu").readOnly=false;$("syk").readOnly=false;$("syu").style.opacity="1";$("syk").style.opacity="1";$("sypen").hidden=true;$("syu").focus()};
+$("syopen").onclick=function(){$("syu").value=SY.url||"";$("syk").value=SY.key||"";syLock();$("symodal").hidden=false};$("syclose").onclick=function(){$("symodal").hidden=true};
+$("sysave").onclick=function(){SY.url=$("syu").value.trim();SY.key=$("syk").value.trim();syPut();syLock();syncNow(true)};
 window.addEventListener("online",function(){if(SY.dirty)syncNow()});
 document.addEventListener("visibilitychange",function(){if(!document.hidden&&SY.dirty)syncNow()});
 if(SY.url&&SY.key&&(!SY.last||iso(new Date(SY.last))!==iso(new Date())))SY.dirty=1;
