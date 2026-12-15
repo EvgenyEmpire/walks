@@ -96,9 +96,8 @@ pre{white-space:pre-wrap;word-break:break-word;margin:0;font:inherit;font-size:1
 <div class="sm">בלשונית "להעתקה" מוצג רק השבוע הנוכחי (ושבועות עתידיים). השבועות הקודמים נשמרים בטלפון, ואפשר להציג אותם כאן.</div>
 <button class="btn alt" id="old">הצג שבועות קודמים</button>
 <h2>התראות</h2>
-<div class="sm">התראה בערב עם השורות של אתמול והיום. צריך להפעיל פעם אחת בטלפון הזה.</div>
+<div class="sm">התראה בערב עם השורות של אתמול והיום. מפעילים פעם אחת.</div>
 <button class="btn alt" id="ntoggle">הפעל התראות</button>
-<button class="btn alt" id="ntest">שלח לי התראה עכשיו (לאישור מוקדם)</button>
 <div class="sm" id="nstat" style="margin-top:6px"></div>
 <button class="btn alt" id="syopen">סנכרון ל-Google Sheets…</button>
 <div class="sm" id="sysat2" style="margin-top:6px"></div>
@@ -392,6 +391,7 @@ function isCF(l){return typeof getCF()[l.date]==="string"}
 function clrCF(d){var c=d?getCF():{};if(d)delete c[d];try{localStorage.setItem(NK,JSON.stringify(c))}catch(e){}}
 function mirror(){return idbSet("data",{t:Date.now(),days:S.log.map(function(l){var c=l.line;try{c=cline(l)}catch(e){}return {date:l.date,line:l.line,cline:c}})})}
 function nStat(m){var t="";try{t=localStorage.getItem(NT)||""}catch(e){}
+ var on=("Notification"in window)&&Notification.permission==="granted"&&!!t,b=$("ntoggle");b.textContent=on?"✓ התראות מופעלות":"הפעל התראות";b.disabled=on;
  $("nstat").textContent=m||(!("Notification"in window)?"הדפדפן לא תומך בהתראות":Notification.permission==="denied"?"ההתראות חסומות. אפשר לאפשר בהגדרות האתר ב-Chrome":(Notification.permission==="granted"&&t)?"התראות מופעלות בטלפון הזה":"התראות לא מופעלות")}
 function loadJs(u){return new Promise(function(res,rej){var s=document.createElement("script");s.src=u;s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
 function sendTok(tok){
@@ -414,10 +414,6 @@ $("ntoggle").onclick=function(){
  .then(function(reg){if(!firebase.apps.length)firebase.initializeApp(FB);return firebase.messaging().getToken({vapidKey:VAPID,serviceWorkerRegistration:reg})})
  .then(function(tok){if(!tok)throw 1;localStorage.setItem(NT,tok);nStat();return sendTok(tok)})
  .catch(function(e){if(e!==0)nStat("שגיאה בהפעלת ההתראות"+(e&&e.code?" ("+e.code+")":""))})
-};
-$("ntest").onclick=function(){
- if(!("Notification"in window)||Notification.permission!=="granted"){toast("צריך קודם להפעיל התראות");return}
- navigator.serviceWorker.ready.then(function(reg){return mirror().then(function(){reg.active.postMessage({type:"test"});toast("נשלחה התראה")})}).catch(function(){toast("הבדיקה נכשלה")})
 };
 function openDate(dt){
  if(!/^\d{4}-\d\d-\d\d$/.test(dt||""))return;
