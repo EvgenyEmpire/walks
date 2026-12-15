@@ -161,7 +161,7 @@ var sel=defSel();
 $("dt").value=iso(new Date());
 
 function calc(){
- CUR_BM=EDIT?EDIT.before:befMap($("dt").value||iso(new Date()));var W=S.dogs.filter(function(d){return sel[d.id]}).sort(function(a,b){return sel[a.id].q-sel[b.id].q});
+ CUR_BM=EDIT?EDIT.before:LKD?LKD.before:befMap($("dt").value||iso(new Date()));var W=S.dogs.filter(function(d){return sel[d.id]}).sort(function(a,b){return sel[a.id].q-sel[b.id].q});
  return W.map(function(d){
   var o=sel[d.id], c=(d.d!=null&&!o.solo&&W.some(function(x){return x.id!==d.id&&!sel[x.id].solo}))?d.d:d.p, tot=pb(d)+c, paid;
   paid=o.mode==="full"?Math.max(tot,0):o.mode==="part"?(+o.amt||0):0;
@@ -181,14 +181,14 @@ function upPrev(){
  var R=calc();
  $("save").disabled=!R.length;
  $("prevBox").hidden=!R.length;
- if(R.length)$("prev").textContent=lineOf(R,$("dt").value);
+ if(R.length)$("prev").textContent=LKD?LKD.line:lineOf(R,$("dt").value);
  R.forEach(function(r){var e=$("pv"+r.d.id);if(e)e.textContent=r.t;var g=$("tt"+r.d.id);if(g)g.textContent=r.tot+" ₪"});
  var v=$("dt").value;$("dn").textContent=v?dayName(v):"";$("dshow").textContent=v?v.split("-").reverse().join("/"):"בחר תאריך";
- $("ebar").hidden=!EDIT;$("fillw").style.display=EDIT?"none":"";var fb=$("fillw");fb.dataset.sure="0";fb.textContent="מלא את השבוע לפי ברירות המחדל";var ex=EDIT?null:S.log.filter(function(l){return l.date===v})[0];$("exist").hidden=!ex;if(ex){$("exl").textContent=ex.line;$("save").disabled=true}$("save").textContent=EDIT?"שמור שינויים":"שמור את היום";if(EDIT)$("etxt").textContent="עורך את "+dayName(EDIT.date)+" "+EDIT.date.split("-").reverse().join("/")
+ $("ebar").hidden=!EDIT;$("fillw").style.display=EDIT?"none":"";var fb=$("fillw");fb.dataset.sure="0";fb.textContent="מלא את השבוע לפי ברירות המחדל";var ex=EDIT?null:S.log.filter(function(l){return l.date===v})[0];$("exist").hidden=!ex;if(ex){$("exl").textContent=ex.line;$("save").disabled=true}var lk=!!ex;Array.prototype.forEach.call(document.querySelectorAll("#chips button,#cards button,#cards input"),function(x){x.disabled=lk});$("chips").style.opacity=lk?".45":"1";$("cards").style.opacity=lk?".45":"1";$("save").textContent=EDIT?"שמור שינויים":"שמור את היום";if(EDIT)$("etxt").textContent="עורך את "+dayName(EDIT.date)+" "+EDIT.date.split("-").reverse().join("/")
 }
 function cnt(d){return S.log.filter(function(l){return l.line.indexOf(d.n+" (")>=0}).length}
 var EDIT=null,SHOWOLD=false;
-var CUR_BM={};
+var CUR_BM={},LKD=null;
 function pb(d){return CUR_BM[d.id]!=null?CUR_BM[d.id]:d.b}
 function befMap(date){var n=S.log.length,i=0,m={};for(;i<n;i++)if(S.log[i].date>date)break;if(i<n)return S.log[i].before;S.dogs.forEach(function(d){m[d.id]=d.b});return m}
 function balAt(date){var n=S.log.length,k=-1,m={};for(var i=0;i<n;i++)if(S.log[i].date<=date)k=i;var src=k<0?(n?S.log[0].before:null):(k+1<n?S.log[k+1].before:null);S.dogs.forEach(function(d){var v=src?src[d.id]:null;m[d.id]=v!=null?v:d.b});return m}
@@ -250,6 +250,8 @@ function editDay(dt){
 $("ecancel").onclick=function(){EDIT=null;sel=defSel();renderDay()};
 function renderOwe(){var od=$("dt").value||iso(new Date()),BM=balAt(od),L=S.dogs.filter(function(d){return BM[d.id]!==0}),tot=0;$("owed").textContent=" · נכון ל-"+od.split("-").reverse().join("/");$("owe").innerHTML=L.length?L.map(function(d0){var d={n:d0.n,b:BM[d0.id]};if(d.b>0)tot+=d.b;return '<div class="row"><span>'+esc(d.n)+'</span><b'+(d.b<0?' style="color:var(--ok)"':'')+'>'+(d.b<0?'זיכוי '+(-d.b):d.b)+' ₪ <span class="sm">('+f(d.b)+')</span></b></div>'}).join("")+'<div class="sm" style="padding-top:6px">סה״כ חובות: '+tot+' ₪</div>':'<div class="sm">אף אחד לא חייב כרגע</div>'}
 function renderDay(){
+ var dv0=$("dt").value,xe=EDIT?null:S.log.filter(function(l){return l.date===dv0})[0];LKD=xe&&xe.walks?xe:null;
+ if(LKD){sel={};LKD.walks.forEach(function(w){sel[w.id]={q:w.q,mode:w.mode,amt:w.amt,bang:w.bang,solo:w.solo};if(w.q>seq)seq=w.q})}
  renderOwe();
  $("chips").innerHTML=S.dogs.map(function(d){return {d:d,c:cnt(d)}}).sort(function(a,b){return b.c-a.c}).map(function(x){var d=x.d;return '<button class="chip'+(sel[d.id]?' on':'')+'" data-id="'+d.id+'">'+esc(d.n)+'</button>'}).join("");
  var R=calc();
