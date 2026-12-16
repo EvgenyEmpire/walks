@@ -134,6 +134,7 @@ S.dogs.forEach(function(d){if(d.a===undefined)d.a=d.n==="גוצ'י"?1:0;if(d.x==
 if(!S.m2){S.dogs.forEach(function(d){if(d.n==="דאשי")d.a=1;if(d.n==="גוצ'י")d.m="full"});S.m2=1;persist()}
 if(!S.m3){S.dogs.forEach(function(d){d.ad=d.n==="דאשי"?[0,1,2,3,4]:d.n==="גוצ'י"?[0,1,2,3,4,6]:d.n==="גבי"?[5]:(d.a?[0,1,2,3,4,5,6]:[])});S.m3=1;persist()}
 if(!S.m4){S.dogs.forEach(function(d){if(d.n==="גבי")d.m="full"});S.m4=1;persist()}
+if(!S.m6){S.dogs.forEach(function(d){if(d.n==="דיזי")d.s=1});S.m6=1;persist()}
 if(!S.m5){S.dogs.forEach(function(d){if(d.n==="זיגי")d.m="full"});S.m5=1;persist()}
 if(S.undo){S.hist=[S.undo];delete S.undo}
 if(S.hist)S.hist=S.hist.filter(function(h){return h.w.indexOf("שחזור")!==0});
@@ -155,26 +156,36 @@ function wkStart(s){var d=pd(s);d.setDate(d.getDate()-d.getDay());return iso(d)}
 function dmy(s){var a=s.split("-");return a[2]+"/"+a[1]+"/"+a[0].slice(2)}
 
 var seq=0;
-function mk(id){var d=S.dogs.filter(function(x){return x.id===id})[0]||{};return {q:++seq,mode:d.m||"none",amt:0,bang:d.m==="full"&&!!d.e&&!!d.x}}
-function defSel(){var o={},v=$("dt").value,w=v?pd(v).getDay():new Date().getDay();S.dogs.forEach(function(d){if((d.ad||[]).indexOf(w)>=0)o[d.id]={q:++seq,mode:d.m||"none",amt:0,bang:d.m==="full"&&!!d.e&&!!d.x}});return o}
+function mk(id){var d=S.dogs.filter(function(x){return x.id===id})[0]||{};return {q:++seq,mode:d.m||"none",amt:0,a:!!d.s,bang:d.m==="full"&&!!d.e&&!!d.x}}
+function defSel(){var o={},v=$("dt").value,w=v?pd(v).getDay():new Date().getDay();S.dogs.forEach(function(d){if((d.ad||[]).indexOf(w)>=0)o[d.id]={q:++seq,mode:d.m||"none",amt:0,a:!!d.s,bang:d.m==="full"&&!!d.e&&!!d.x}});return o}
 var sel=defSel();
 $("dt").value=iso(new Date());
 
 function calc(){
  CUR_BM=EDIT?EDIT.before:LKD?LKD.before:befMap($("dt").value||iso(new Date()));var W=S.dogs.filter(function(d){return sel[d.id]}).sort(function(a,b){return sel[a.id].q-sel[b.id].q});
  return W.map(function(d){
-  var o=sel[d.id], c=o.x2?2*d.p:(d.d!=null&&!o.solo&&W.some(function(x){return x.id!==d.id&&!sel[x.id].solo}))?d.d:d.p, tot=pb(d)+c, paid;
+  var o=sel[d.id], sw=LKD?LKD.walks.filter(function(w){return w.id===d.id})[0]:null, c=sw?sw.c:o.x2?2*d.p:(d.d!=null&&!o.a&&W.some(function(x){return x.id!==d.id&&!sel[x.id].a}))?d.d:d.p, tot=pb(d)+c, paid;
   paid=o.mode==="full"?Math.max(tot,0):o.mode==="part"?(+o.amt||0):0;
   var nb=tot-paid, t;
   if(paid>0&&nb===0)t=(o.bang&&d.e)?"("+f(tot)+")!":"(0)";
   else if(paid>0&&nb>0)t="("+f(tot)+")-["+f(nb)+"]";
   else t="("+f(nb)+")";
-  return {d:d,pv:pb(d),c:c,tot:tot,paid:paid,nb:nb,t:d.n+(o.x2?" ×2":"")+" "+t}
+  return {d:d,pv:pb(d),c:c,tot:tot,paid:paid,nb:nb,w:{a:!!o.a,n:d.n},t:d.n+(o.x2?" ×2":"")+" "+t}
  })
 }
-function lineOf(R,date){
- var m=R.filter(function(r){return !r.d.s}).map(function(r){return r.t}).join(", ");
- var s=R.filter(function(r){return r.d.s}).map(function(r){return r.t}).join(", ");
+function lineOf(R,date,fm){
+ var T=fm||function(r){return r.t};
+ if(R.length&&R.every(function(r){return r.w&&r.w.a!==undefined})){
+  var rk=function(r){var n=r.w.n;return n==="גוצ'י"?-1:n==="דיזי"?1:n==="דאשי"?2:0};
+  var by=function(x,y){return rk(x)-rk(y)};
+  var G=R.filter(function(r){return !r.w.a}).sort(by),A=R.filter(function(r){return r.w.a}).sort(by),U=[];
+  A.filter(function(r){return r.w.n==="גוצ'י"}).forEach(function(r){U.push(T(r))});
+  if(G.length)U.push(G.map(T).join(", "));
+  A.filter(function(r){return r.w.n!=="גוצ'י"}).forEach(function(r){U.push(T(r))});
+  return dayName(date)+" - "+U.join(" / ")
+ }
+ var m=R.filter(function(r){return !r.d.s}).map(T).join(", ");
+ var s=R.filter(function(r){return r.d.s}).map(T).join(", ");
  return dayName(date)+" - "+m+(m&&s?" / ":"")+s
 }
 function upPrev(){
@@ -193,12 +204,12 @@ function pb(d){return CUR_BM[d.id]!=null?CUR_BM[d.id]:d.b}
 function befMap(date){var n=S.log.length,i=0,m={};for(;i<n;i++)if(S.log[i].date>date)break;if(i<n)return S.log[i].before;S.dogs.forEach(function(d){m[d.id]=d.b});return m}
 function balAt(date){var n=S.log.length,k=-1,m={};for(var i=0;i<n;i++)if(S.log[i].date<=date)k=i;var src=k<0?(n?S.log[0].before:null):(k+1<n?S.log[k+1].before:null);S.dogs.forEach(function(d){var v=src?src[d.id]:null;m[d.id]=v!=null?v:d.b});return m}
 function addEntry(date,walks){var n=S.log.length,i=0,B={};for(;i<n;i++)if(S.log[i].date>date)break;if(i<n)B=JSON.parse(JSON.stringify(S.log[i].before));else S.dogs.forEach(function(d){B[d.id]=d.b});S.log.splice(i,0,{date:date,line:"",before:B,walks:[]});rebuild(i,walks)}
-function fillPlan(){var ws=wkStart($("dt").value||iso(new Date())),out=[];for(var k=0;k<7;k++){var dd=pd(ws);dd.setDate(dd.getDate()+k);var x=iso(dd);if(S.log.some(function(l){return l.date===x}))continue;var W=S.dogs.filter(function(d){return (d.ad||[]).indexOf(dd.getDay())>=0});if(!W.length)continue;out.push({date:x,walks:W.map(function(d,i){return {id:d.id,n:d.n,s:d.s?1:0,c:(d.d!=null&&W.length>1)?d.d:d.p,mode:d.m||"none",amt:0,solo:false,bang:d.m==="full"&&!!d.e&&!!d.x,q:i+1}})})}return out}
+function fillPlan(){var ws=wkStart($("dt").value||iso(new Date())),out=[];for(var k=0;k<7;k++){var dd=pd(ws);dd.setDate(dd.getDate()+k);var x=iso(dd);if(S.log.some(function(l){return l.date===x}))continue;var W=S.dogs.filter(function(d){return (d.ad||[]).indexOf(dd.getDay())>=0});if(!W.length)continue;out.push({date:x,walks:W.map(function(d,i){return {id:d.id,n:d.n,s:d.s?1:0,a:!!d.s,c:(d.d!=null&&!d.s&&W.some(function(x){return x.id!==d.id&&!x.s}))?d.d:d.p,mode:d.m||"none",amt:0,solo:false,bang:d.m==="full"&&!!d.e&&!!d.x,q:i+1}})})}return out}
 $("fillw").onclick=function(){var b=$("fillw"),plan=fillPlan();if(!plan.length){toast("כל ימי השבוע כבר שמורים");return}if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="ימולאו "+plan.length+" ימים. לחץ שוב לאישור";return}var ws=wkStart($("dt").value||iso(new Date()));snap("מילוי שבוע "+dmy(ws),ws);plan.forEach(function(p){addEntry(p.date,p.walks)});persist();sel=defSel();renderDay();renderWk();renderSet();toast("השבוע מולא")};
 $("exe").onclick=function(){editDay($("dt").value)};
 function tx(tot,paid,nb,bang){if(paid>0&&nb===0)return bang?"("+f(tot)+")!":"(0)";if(paid>0&&nb>0)return "("+f(tot)+")-["+f(nb)+"]";return "("+f(nb)+")"}
 function ev(ws,bf){return ws.slice().sort(function(a,b){return a.q-b.q}).map(function(w){var b0=bf[w.id]!=null?bf[w.id]:0,tot=b0+w.c,paid=w.mode==="full"?Math.max(tot,0):w.mode==="part"?(+w.amt||0):0,nb=tot-paid;return {d:{s:w.s},w:w,nb:nb,t:w.n+(w.x2?" ×2":"")+" "+tx(tot,paid,nb,w.bang)}})}
-function mkWalks(R){return R.map(function(r){var o=sel[r.d.id];return {id:r.d.id,n:r.d.n,s:r.d.s?1:0,c:r.c,mode:o.mode,amt:+o.amt||0,solo:!!o.solo,x2:!!o.x2,bang:!!(o.bang&&r.d.e),q:o.q}})}
+function mkWalks(R){return R.map(function(r){var o=sel[r.d.id];return {id:r.d.id,n:r.d.n,s:r.d.s?1:0,c:r.c,mode:o.mode,amt:+o.amt||0,solo:false,a:!!o.a,x2:!!o.x2,bang:!!(o.bang&&r.d.e),q:o.q}})}
 function rebuild(i,walks){
  var n=S.log.length,cur={},ob=S.log.map(function(l){return JSON.parse(JSON.stringify(l.before))}),sh={},na={};
  S.dogs.forEach(function(d){cur[d.id]=d.b});
@@ -242,7 +253,7 @@ function editDay(dt){
  var e=S.log.filter(function(l){return l.date===dt})[0];if(!e)return;
  if(!e.walks){toast("היום הזה נשמר בגרסה ישנה ואי אפשר לערוך אותו. אפשר למחוק ולהזין מחדש");return}
  EDIT={e:e,date:dt,before:e.before};sel={};
- e.walks.forEach(function(w){sel[w.id]={q:w.q,mode:w.mode,amt:w.amt,bang:w.bang,solo:w.solo,x2:w.x2};if(w.q>seq)seq=w.q});
+ e.walks.forEach(function(w){sel[w.id]={q:w.q,mode:w.mode,amt:w.amt,bang:w.bang,a:(w.a!==undefined?w.a:!!(w.s||w.solo)),x2:w.x2};if(w.q>seq)seq=w.q});
  $("dt").value=dt;
  document.querySelector("nav button[data-t=day]").click();
  renderDay()
@@ -251,14 +262,14 @@ $("ecancel").onclick=function(){EDIT=null;sel=defSel();renderDay()};
 function renderOwe(){var od=$("dt").value||iso(new Date()),BM=balAt(od),L=S.dogs.filter(function(d){return BM[d.id]!==0}),tot=0;$("owed").textContent=" · נכון ל-"+od.split("-").reverse().join("/");$("owe").innerHTML=L.length?L.map(function(d0){var d={n:d0.n,b:BM[d0.id]};if(d.b>0)tot+=d.b;return '<div class="row"><span>'+esc(d.n)+'</span><b'+(d.b<0?' style="color:var(--ok)"':'')+'>'+(d.b<0?'זיכוי '+(-d.b):d.b)+' ₪ <span class="sm">('+f(d.b)+')</span></b></div>'}).join("")+'<div class="sm" style="padding-top:6px">סה״כ חובות: '+tot+' ₪</div>':'<div class="sm">אף אחד לא חייב כרגע</div>'}
 function renderDay(){
  var dv0=$("dt").value,xe=EDIT?null:S.log.filter(function(l){return l.date===dv0})[0];LKD=xe&&xe.walks?xe:null;
- if(LKD){sel={};LKD.walks.forEach(function(w){sel[w.id]={q:w.q,mode:w.mode,amt:w.amt,bang:w.bang,solo:w.solo,x2:w.x2};if(w.q>seq)seq=w.q})}
+ if(LKD){sel={};LKD.walks.forEach(function(w){sel[w.id]={q:w.q,mode:w.mode,amt:w.amt,bang:w.bang,a:(w.a!==undefined?w.a:!!(w.s||w.solo)),x2:w.x2};if(w.q>seq)seq=w.q})}
  renderOwe();
  $("chips").innerHTML=S.dogs.map(function(d){return {d:d,c:cnt(d)}}).sort(function(a,b){return b.c-a.c}).map(function(x){var d=x.d;return '<button class="chip'+(sel[d.id]?' on':'')+'" data-id="'+d.id+'">'+esc(d.n)+'</button>'}).join("");
  var R=calc();
  $("cards").innerHTML=R.map(function(r){
   var o=sel[r.d.id],h='<div class="card"><div class="row"><b>'+esc(r.d.n)+'</b><span>היום '+r.c+' ₪'+(r.d.d!=null&&r.c===r.d.d?' (הנחה)':'')+'</span></div>';
   h+='<div class="sm">חוב קודם: '+r.pv+' ₪ · סה״כ לתשלום: <b id="tt'+r.d.id+'"></b></div>';
-  if(r.d.d!=null&&R.length>1)h+='<label class="sm"><input type="checkbox" data-solo="'+r.d.id+'"'+(o.solo?' checked':'')+'> טיול נפרד (בלי הנחה)</label>';
+  if(R.length>1)h+='<label class="sm" style="display:block"><input type="checkbox" data-alone="'+r.d.id+'"'+(o.a?' checked':'')+'> הלך לבד (קו /)</label>';
   h+='<label class="sm" style="display:block"><input type="checkbox" data-x2="'+r.d.id+'"'+(o.x2?' checked':'')+'> טיול כפול (×2, בלי הנחה)</label>';
   h+='<div class="seg"><button data-m="full" data-id="'+r.d.id+'" class="'+(o.mode==="full"?'on':'')+'">שילם הכל</button><button data-m="none" data-id="'+r.d.id+'" class="'+(o.mode==="none"?'on':'')+'">לא שילם</button><button data-m="part" data-id="'+r.d.id+'" class="'+(o.mode==="part"?'on':'')+'">סכום אחר</button></div>';
   if(o.mode==="part")h+='<input type="number" inputmode="decimal" placeholder="כמה שילם (₪)" data-amt="'+r.d.id+'" value="'+(o.amt||"")+'">';
@@ -269,7 +280,7 @@ function renderDay(){
 }
 $("chips").onclick=function(e){var id=e.target.dataset.id;if(!id)return;id=+id;if(sel[id])delete sel[id];else sel[id]=mk(id);renderDay()};
 $("cards").onclick=function(e){var m=e.target.dataset.m;if(!m)return;var id=+e.target.dataset.id,o=sel[id];o.mode=m;if(m==="full"){var d=S.dogs.filter(function(x){return x.id===id})[0];o.bang=!!(d&&d.e&&d.x)}renderDay()};
-$("cards").oninput=function(e){var t=e.target;if(t.dataset.x2){sel[+t.dataset.x2].x2=t.checked;renderDay();return}if(t.dataset.solo){sel[+t.dataset.solo].solo=t.checked;renderDay();return}if(t.dataset.amt)sel[+t.dataset.amt].amt=t.value;if(t.dataset.bang)sel[+t.dataset.bang].bang=t.checked;upPrev()};
+$("cards").oninput=function(e){var t=e.target;if(t.dataset.x2){sel[+t.dataset.x2].x2=t.checked;renderDay();return}if(t.dataset.alone){sel[+t.dataset.alone].a=t.checked;renderDay();return}if(t.dataset.amt)sel[+t.dataset.amt].amt=t.value;if(t.dataset.bang)sel[+t.dataset.bang].bang=t.checked;upPrev()};
 $("dt").onchange=function(){if(EDIT){$("dt").value=EDIT.date;toast("בזמן עריכה אי אפשר להחליף תאריך");return}sel=defSel();renderDay()};
 function shift(n){if(EDIT){toast("בזמן עריכה אי אפשר להחליף תאריך");return}var d=pd($("dt").value||iso(new Date()));d.setDate(d.getDate()+n);$("dt").value=iso(d);sel=defSel();renderDay()}
 $("dprev").onclick=function(){shift(-1)};$("dnext").onclick=function(){shift(1)};
@@ -319,7 +330,7 @@ function renderSet(){
   +'<div class="grid"><div><label>מחיר רגיל</label><input type="number" inputmode="decimal" data-k="p" data-id="'+d.id+'" value="'+d.p+'"></div>'
   +'<div><label>מחיר עם כלב נוסף</label><input type="number" inputmode="decimal" data-k="d" data-id="'+d.id+'" value="'+(d.d==null?"":d.d)+'" placeholder="אין"></div>'
   +'<div><label>חוב כרגע</label><input type="number" inputmode="decimal" data-k="b" data-id="'+d.id+'" value="'+d.b+'"></div></div>'
-  +'<label class="sm"><input type="checkbox" data-k="s" data-id="'+d.id+'"'+(d.s?' checked':'')+'> לכתוב אחרי הסימן /</label><br><div class="sm">נבחר אוטומטית בימים:</div><div class="days">'+"אבגדהוש".split("").map(function(c,i){return '<button class="dbtn'+((d.ad||[]).indexOf(i)>=0?' on':'')+'" data-dd="'+d.id+'" data-wd="'+i+'">'+c+'</button>'}).join("")+'</div><label class="sm"><input type="checkbox" data-k="m" data-id="'+d.id+'"'+(d.m==="full"?' checked':'')+'> ברירת מחדל: שילם הכל</label><br><label class="sm"><input type="checkbox" data-k="e" data-id="'+d.id+'"'+(d.e?' checked':'')+'> אפשרות לסמן ! (חוב ישן שהצטבר)</label><br><label class="sm"><input type="checkbox" data-k="x" data-id="'+d.id+'"'+(d.x?' checked':'')+'> לסמן ! אוטומטית כששילם הכל</label></div>'
+  +'<label class="sm"><input type="checkbox" data-k="s" data-id="'+d.id+'"'+(d.s?' checked':'')+'> ברירת מחדל: הלך לבד (קו /)</label><br><div class="sm">נבחר אוטומטית בימים:</div><div class="days">'+"אבגדהוש".split("").map(function(c,i){return '<button class="dbtn'+((d.ad||[]).indexOf(i)>=0?' on':'')+'" data-dd="'+d.id+'" data-wd="'+i+'">'+c+'</button>'}).join("")+'</div><label class="sm"><input type="checkbox" data-k="m" data-id="'+d.id+'"'+(d.m==="full"?' checked':'')+'> ברירת מחדל: שילם הכל</label><br><label class="sm"><input type="checkbox" data-k="e" data-id="'+d.id+'"'+(d.e?' checked':'')+'> אפשרות לסמן ! (חוב ישן שהצטבר)</label><br><label class="sm"><input type="checkbox" data-k="x" data-id="'+d.id+'"'+(d.x?' checked':'')+'> לסמן ! אוטומטית כששילם הכל</label></div>'
  }).join("")
 }
 $("dogs").onchange=function(e){
@@ -391,7 +402,7 @@ var VAPID="BKkGFOj6WkbYyfDpQyFFy3E0QADmPvxI0oFhou6eowmRqhDYbOr-_HUmOyTKydF2f9O2o
 function idb(){return new Promise(function(res,rej){var r=indexedDB.open("walks-db",1);r.onupgradeneeded=function(){r.result.createObjectStore("kv")};r.onsuccess=function(){res(r.result)};r.onerror=function(){rej(r.error)}})}
 function idbGet(k){return idb().then(function(db){return new Promise(function(res){var q=db.transaction("kv").objectStore("kv").get(k);q.onsuccess=function(){res(q.result)};q.onerror=function(){res()}})})}
 function idbSet(k,v){return idb().then(function(db){return new Promise(function(res,rej){var t=db.transaction("kv","readwrite");t.objectStore("kv").put(v,k);t.oncomplete=function(){res()};t.onerror=function(){rej(t.error)}})})}
-function cline(l){if(!l.walks)return l.line;var R=ev(l.walks,l.before),c=function(r){return (r.w.mode==="full"?"🟢":r.w.mode==="part"?"🟠":"🔴")+" "+r.t},m=R.filter(function(r){return !r.d.s}).map(c).join(", "),s=R.filter(function(r){return r.d.s}).map(c).join(", ");return dayName(l.date)+" - "+m+(m&&s?" / ":"")+s}
+function cline(l){if(!l.walks)return l.line;var R=ev(l.walks,l.before),c=function(r){return (r.w.mode==="full"?"🟢":r.w.mode==="part"?"🟠":"🔴")+" "+r.t};return lineOf(R,l.date,c)}
 function getCF(){try{return JSON.parse(localStorage.getItem(NK))||{}}catch(e){return {}}}
 function isCF(l){return typeof getCF()[l.date]==="string"}
 function clrCF(d){var c=d?getCF():{};if(d)delete c[d];try{localStorage.setItem(NK,JSON.stringify(c))}catch(e){}}
