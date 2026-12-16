@@ -345,7 +345,7 @@ $("rst").onclick=function(){var b=$("rst");if(b.dataset.sure!=="1"){b.dataset.su
 $("old").onclick=function(){SHOWOLD=!SHOWOLD;$("old").textContent=SHOWOLD?"הסתר שבועות קודמים":"הצג שבועות קודמים";renderWk();toast(SHOWOLD?"השבועות הקודמים מוצגים בלשונית להעתקה":"השבועות הקודמים מוסתרים")};
 var SK="dogwalk-sync",SY;try{SY=JSON.parse(localStorage.getItem(SK))||{}}catch(e){SY={}}
 function syPut(){try{localStorage.setItem(SK,JSON.stringify(SY))}catch(e){}}
-function syPayload(){var tdy=iso(new Date()),sl=function(l){return l.date>tdy&&!isCF(l)?l.line+" ?":l.line},LG=S.log,g={};LG.forEach(function(l){var w=wkStart(l.date);(g[w]=g[w]||[]).push(l)});
+function syPayload(){var tdy=iso(new Date()),sl=function(l){return !isCF(l)?l.line+" ?":l.line},LG=S.log,g={};LG.forEach(function(l){var w=wkStart(l.date);(g[w]=g[w]||[]).push(l)});
  var weeks=Object.keys(g).sort().reverse().map(function(w){var L=g[w].slice().sort(function(a,b){return a.date<b.date?-1:1}),tt=0;L.forEach(function(l){if(l.walks)l.walks.forEach(function(x){tt+=x.c})});return {text:dmy(w)+" {"+f(tt)+"}\n"+L.map(sl).join("\n")}});
  return {key:SY.key,days:LG.map(function(l){return {date:l.date,line:sl(l)}}),weeks:weeks,conf:S.log.filter(isCF).map(function(l){return l.date}),bal:S.dogs.map(function(d){return {n:d.n,b:f(d.b)}})}}
 function syStat(){var e=$("sysat");if(!e)return;var p=function(n){return String(n).padStart(2,"0")},t="";
